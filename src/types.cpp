@@ -14,10 +14,27 @@ namespace Groq{
         this->api->set_connection_timeout(10);
         this->api->set_read_timeout(30);
     }
-    Chat Groq::create(json messages,std::string model){
-        Chat c(messages,model,this->api);
-        return c;
+ Chat& Groq::create(json messages, std::string model, int ID){
+    if(ID == -1) ID = ++this->lastID;
+    
+    auto result = this->chats.emplace(
+        std::piecewise_construct,
+        std::forward_as_tuple(ID),
+        std::forward_as_tuple(messages, model, this->api)
+    );
+    
+    return result.first->second;
+}
+    Chat& Groq::operator[](int ID){
+        return this->chats[ID];
     }
+    void Groq::removeChat(int ID){
+        this->chats.erase(ID);
+    }
+    Groq::~Groq(){
+        delete this->api;
+    }
+    
 
     // ========= Class Chat =============
     Chat::Chat(json messages,std::string model,httplib::SSLClient* api){
